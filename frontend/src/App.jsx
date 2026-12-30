@@ -11,6 +11,13 @@ const MODULES = [
 ];
 const SEVERITIES = ["Critical", "High", "Medium", "Low"];
 const STATUSES = ["Open", "In Progress", "Resolved", "Duplicate"];
+const NAV = [
+  ["dashboard", "Dashboard"],
+  ["report", "Report a Bug"],
+  ["queue", "Bug Queue"],
+  ["how", "How It Works"],
+  ["model", "Model"],
+];
 
 const SAMPLES = [
   {
@@ -47,8 +54,8 @@ const reducedMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* Scroll-reveal: adds .in when the element enters the viewport. */
-function Reveal({ as: Tag = "div", className = "", children, delay = 0 }) {
+/* Scroll-reveal with direction variants: up / left / right / scale. */
+function Reveal({ as: Tag = "div", className = "", children, delay = 0, variant = "up" }) {
   const ref = useRef(null);
   const [inView, setInView] = useState(false);
   useEffect(() => {
@@ -58,8 +65,14 @@ function Reveal({ as: Tag = "div", className = "", children, delay = 0 }) {
       return;
     }
     const obs = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && setInView(true)),
-      { threshold: 0.12 }
+      (entries) =>
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            setInView(true);
+            obs.unobserve(e.target);
+          }
+        }),
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" }
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -67,7 +80,7 @@ function Reveal({ as: Tag = "div", className = "", children, delay = 0 }) {
   return (
     <Tag
       ref={ref}
-      className={`reveal ${inView ? "in" : ""} ${className}`}
+      className={`reveal rv-${variant} ${inView ? "in" : ""} ${className}`}
       style={{ transitionDelay: `${delay}ms` }}
     >
       {children}
@@ -75,27 +88,31 @@ function Reveal({ as: Tag = "div", className = "", children, delay = 0 }) {
   );
 }
 
-/* Animated counter that counts up when its value changes. */
+/* Animated counter: eases from the previous value to the new one. */
 function Counter({ value }) {
   const [shown, setShown] = useState(0);
+  const prev = useRef(0);
   useEffect(() => {
     if (value == null) return;
     if (reducedMotion()) {
+      prev.current = value;
       setShown(value);
       return;
     }
+    const from = prev.current;
     const start = performance.now();
-    const from = 0;
     let raf;
     const tick = (now) => {
-      const p = Math.min(1, (now - start) / 900);
-      setShown(Math.round(from + (value - from) * (1 - Math.pow(1 - p, 3))));
+      const p = Math.min(1, (now - start) / 1100);
+      const eased = 1 - Math.pow(1 - p, 4);
+      setShown(Math.round(from + (value - from) * eased));
       if (p < 1) raf = requestAnimationFrame(tick);
+      else prev.current = value;
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [value]);
-  return <span>{value == null ? "—" : shown}</span>;
+  return <span className="num">{value == null ? "—" : shown}</span>;
 }
 
 function scrollToId(id) {
@@ -120,7 +137,10 @@ export default function App() {
   const [fSeverity, setFSeverity] = useState("All");
   const [fStatus, setFStatus] = useState("All");
   const [progress, setProgress] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const [active, setActive] = useState("");
   const heroRef = useRef(null);
+  const howRef = useRef(null);
 
   const refresh = useCallback(async () => {
     setError("");
@@ -140,19 +160,82 @@ export default function App() {
     refresh();
   }, [refresh]);
 
-  /* Scroll progress bar + hero parallax. */
+  /* rAF-throttled scroll: progress bar, nav state, hero parallax layers,
+     and the How-It-Works pipeline fill. Transform/opacity only. */
   useEffect(() => {
-    const onScroll = () => {
+    let ticking = false;
+    const update = () => {
+      ticking = false;
       const h = document.documentElement;
       const max = h.scrollHeight - h.clientHeight;
       setProgress(max > 0 ? h.scrollTop / max : 0);
-      if (heroRef.current && !reducedMotion()) {
-        heroRef.current.style.setProperty("--par", `${Math.min(120, h.scrollTop * 0.25)}px`);
+      setScrolled(h.scrollTop > 24);
+      if (!reducedMotion()) {
+        if (heroRef.current) {
+          const y = Math.min(h.scrollTop, window.innerHeight);
+          heroRef.current.style.setProperty("--par-slow", `${y * 0.12}px`);
+          heroRef.current.style.setProperty("--par-mid", `${y * 0.28}px`);
+          heroRef.current.style.setProperty("--par-fast", `${y * 0.45}px`);
+          heroRef.current.style.setProperty("--hero-fade", `${Math.max(0, 1 - y / (window.innerHeight * 0.85))}`);
+        }
+        if (howRef.current) {
+          const r = howRef.current.getBoundingClientRect();
+          const p = Math.min(1, Math.max(0, (window.innerHeight * 0.78 - r.top) / Math.max(1, r.height)));
+          howRef.current.style.setProperty("--pipe", `${p}`);
+        }
+      } else if (howRef.current) {
+        howRef.current.style.setProperty("--pipe", "1");
       }
     };
-    onScroll();
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  /* Active nav link follows the section in view. */
+  useEffect(() => {
+    const obs = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+      { rootMargin: "-38% 0px -55% 0px" }
+    );
+    NAV.forEach(([id]) => {
+      const el = document.getElementById(id);
+      if (el) obs.observe(el);
+    });
+    return () => obs.disconnect();
+  }, []);
+
+  /* Spotlight border glow + magnetic primary buttons, via delegation. */
+  const onMouseMove = useCallback((e) => {
+    if (reducedMotion()) return;
+    const spot = e.target.closest?.(".spot");
+    if (spot) {
+      const r = spot.getBoundingClientRect();
+      spot.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      spot.style.setProperty("--my", `${e.clientY - r.top}px`);
+    }
+    const btn = e.target.closest?.(".btn.primary");
+    if (btn) {
+      const r = btn.getBoundingClientRect();
+      const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
+      const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
+      btn.style.transform = `translate(${dx * 6}px, ${dy * 5 - 2}px)`;
+    }
+  }, []);
+  const onMouseOut = useCallback((e) => {
+    const btn = e.target.closest?.(".btn.primary");
+    if (btn && !btn.contains(e.relatedTarget)) btn.style.transform = "";
   }, []);
 
   const filtered = useMemo(() => {
@@ -224,20 +307,28 @@ export default function App() {
     : "Checking engine…";
 
   return (
-    <div className="page">
+    <div className="page" onMouseMove={onMouseMove} onMouseOut={onMouseOut}>
       <div className="progress" style={{ transform: `scaleX(${progress})` }} />
-      <header className="nav">
+      <header className={`nav ${scrolled ? "scrolled" : ""}`}>
         <button className="brand" onClick={() => scrollToId("home")}>
-          <span className="brand-mark">TF</span> TriageFlow
+          <span className="brand-mark">TF</span>
+          <span className="brand-name">Triage<em>Flow</em></span>
         </button>
         <nav className="nav-links">
-          <button onClick={() => scrollToId("dashboard")}>Dashboard</button>
-          <button onClick={() => scrollToId("report")}>Report a Bug</button>
-          <button onClick={() => scrollToId("queue")}>Bug Queue</button>
-          <button onClick={() => scrollToId("how")}>How It Works</button>
-          <button onClick={() => scrollToId("model")}>Model</button>
+          {NAV.map(([id, label]) => (
+            <button
+              key={id}
+              className={active === id ? "active" : ""}
+              onClick={() => scrollToId(id)}
+            >
+              {label}
+            </button>
+          ))}
         </nav>
-        <span className={`engine-pill ${model?.engine === "ml" ? "ml" : "mock"}`}>{engineLabel}</span>
+        <span className={`engine-pill ${model?.engine === "ml" ? "ml" : "mock"}`}>
+          <span className="pulse-dot" />
+          {engineLabel}
+        </span>
       </header>
 
       {error && (
@@ -250,14 +341,19 @@ export default function App() {
 
       {/* ---------------------------------------------------------- HERO */}
       <section id="home" className="hero" ref={heroRef}>
-        <div className="orb orb-a" />
-        <div className="orb orb-b" />
-        <div className="orb orb-c" />
+        <div className="hero-grid" aria-hidden="true" />
+        <div className="orb orb-a" aria-hidden="true" />
+        <div className="orb orb-b" aria-hidden="true" />
+        <div className="orb orb-c" aria-hidden="true" />
+        <div className="hero-ring" aria-hidden="true" />
+        <div className="hero-beam" aria-hidden="true" />
         <div className="hero-inner">
-          <p className="eyebrow">Software Bug Triage System</p>
+          <p className="eyebrow hero-eyebrow">
+            <span className="eyebrow-line" /> Software Bug Triage System
+          </p>
           <h1>
-            Report the bug.
-            <span className="grad"> TriageFlow routes it.</span>
+            <span className="line"><span>Report the bug.</span></span>
+            <span className="line"><span className="grad">TriageFlow routes it.</span></span>
           </h1>
           <p className="hero-sub">
             One bug report in — module, severity, duplicate check, assigned developer
@@ -265,23 +361,23 @@ export default function App() {
           </p>
           <div className="hero-cta">
             <button className="btn primary big" onClick={() => scrollToId("report")}>
-              Report a Bug
+              Report a Bug <span className="btn-arrow">→</span>
             </button>
             <button className="btn ghost big" onClick={() => scrollToId("dashboard")}>
               View Live Dashboard
             </button>
           </div>
           <div className="hero-stats">
-            <div className="hero-stat float-a">
+            <div className="hero-stat spot float-a">
               <strong><Counter value={stats?.total} /></strong><span>Total bugs</span>
             </div>
-            <div className="hero-stat float-b">
+            <div className="hero-stat spot float-b">
               <strong><Counter value={stats?.open} /></strong><span>Open now</span>
             </div>
-            <div className="hero-stat float-c">
+            <div className="hero-stat spot float-c">
               <strong><Counter value={stats?.critical_high} /></strong><span>Critical + High</span>
             </div>
-            <div className="hero-stat float-d">
+            <div className="hero-stat spot float-d">
               <strong><Counter value={stats?.duplicates} /></strong><span>Duplicates caught</span>
             </div>
           </div>
@@ -292,11 +388,28 @@ export default function App() {
         </button>
       </section>
 
+      {/* Module marquee — decorative, not clickable. */}
+      <div className="marquee" aria-hidden="true">
+        <div className="marquee-track">
+          {[0, 1].map((copy) => (
+            <div className="marquee-set" key={copy}>
+              {MODULES.map((m) => (
+                <span className="marquee-item" key={m}>
+                  {m} <i>◆</i>
+                </span>
+              ))}
+              <span className="marquee-item">SLA 4h Critical <i>◆</i></span>
+              <span className="marquee-item">Duplicate detection <i>◆</i></span>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* ----------------------------------------------------- DASHBOARD */}
       <section id="dashboard" className="section">
-        <Reveal>
-          <p className="eyebrow">Live Dashboard</p>
-          <h2>The queue at a glance</h2>
+        <Reveal variant="left">
+          <p className="eyebrow"><span className="eyebrow-line" /> Live Dashboard</p>
+          <h2>The queue, <span className="grad">at a glance</span></h2>
         </Reveal>
         <div className="cards">
           {[
@@ -305,21 +418,21 @@ export default function App() {
             ["Critical + High (open)", stats?.critical_high],
             ["Duplicates", stats?.duplicates],
           ].map(([label, value], i) => (
-            <Reveal key={label} className="card stat-card" delay={i * 90}>
+            <Reveal key={label} className="card stat-card spot" delay={i * 110} variant="scale">
               <strong><Counter value={value} /></strong>
               <span>{label}</span>
             </Reveal>
           ))}
         </div>
         <div className="grid-2">
-          <Reveal className="card">
+          <Reveal className="card spot" variant="left">
             <h3>Bugs by module</h3>
             <BarList data={stats?.by_module} order={MODULES} />
           </Reveal>
-          <Reveal className="card" delay={100}>
+          <Reveal className="card spot" delay={120} variant="right">
             <h3>Bugs by severity</h3>
             <BarList data={stats?.by_severity} order={SEVERITIES} />
-            <h3 style={{ marginTop: 18 }}>Bugs by status</h3>
+            <h3 style={{ marginTop: 22 }}>Bugs by status</h3>
             <BarList data={stats?.by_status} order={STATUSES} />
           </Reveal>
         </div>
@@ -332,15 +445,15 @@ export default function App() {
 
       {/* -------------------------------------------------------- REPORT */}
       <section id="report" className="section alt">
-        <Reveal>
-          <p className="eyebrow">Report a Bug</p>
-          <h2>Describe it. We classify it.</h2>
-          <p className="muted">
+        <Reveal variant="left">
+          <p className="eyebrow"><span className="eyebrow-line" /> Report a Bug</p>
+          <h2>Describe it. <span className="grad">We classify it.</span></h2>
+          <p className="muted section-sub">
             Preview shows the triage decision without saving. Triage &amp; Assign saves
             the bug, assigns a developer, and refreshes the queue.
           </p>
         </Reveal>
-        <Reveal className="card form-card">
+        <Reveal className="card form-card spot" variant="scale">
           <div className="samples">
             <span>Try a sample:</span>
             {SAMPLES.map((s) => (
@@ -407,12 +520,12 @@ export default function App() {
 
       {/* -------------------------------------------------------- RESULT */}
       <section id="result" className="section">
-        <Reveal>
-          <p className="eyebrow">Triage Result</p>
-          <h2>{result ? "Decision ready" : "Your decision will appear here"}</h2>
+        <Reveal variant="left">
+          <p className="eyebrow"><span className="eyebrow-line" /> Triage Result</p>
+          <h2>{result ? <>Decision <span className="grad">ready</span></> : "Your decision will appear here"}</h2>
         </Reveal>
         {!result && (
-          <Reveal className="card muted-card">
+          <Reveal className="card muted-card spot">
             <p className="muted">
               No triage run yet. Fill the form above (or tap a sample) and hit
               Preview or Triage &amp; Assign.
@@ -421,7 +534,11 @@ export default function App() {
           </Reveal>
         )}
         {result && (
-          <Reveal className="card result-card">
+          <div
+            className="card result-card spot result-in"
+            key={`${result.saved ? "saved" : "preview"}-${result.id ?? result.title}-${result.module}`}
+          >
+            <div className="result-glow" aria-hidden="true" />
             <div className="result-head">
               <div>
                 <h3>{result.title}</h3>
@@ -430,24 +547,21 @@ export default function App() {
                   reported by {result.reporter} · engine: {result.engine}
                 </p>
               </div>
-              <span className={`badge sev-${result.severity.toLowerCase()}`}>{result.severity}</span>
+              <span className={`badge badge-pop sev-${result.severity.toLowerCase()}`}>{result.severity}</span>
             </div>
             <div className="grid-2">
               <div>
                 <p className="k">Module</p>
-                <p className="v">{result.module}</p>
-                <div className="conf-bar">
-                  <div
-                    className="conf-fill"
-                    style={{ width: `${Math.round((result.module_confidence || 0) * 100)}%` }}
-                  />
-                </div>
+                <p className="v v-big">{result.module}</p>
+                <ConfBar value={result.module_confidence || 0} />
                 <p className="muted">
-                  Confidence {Math.round((result.module_confidence || 0) * 100)}%
+                  Confidence <span className="num">{Math.round((result.module_confidence || 0) * 100)}%</span>
                 </p>
                 <p className="k">Severity reasons</p>
                 <ul className="tight">
-                  {(result.severity_reasons || []).map((r, i) => <li key={i}>{r}</li>)}
+                  {(result.severity_reasons || []).map((r, i) => (
+                    <li key={i} style={{ animationDelay: `${250 + i * 90}ms` }}>{r}</li>
+                  ))}
                 </ul>
               </div>
               <div>
@@ -456,15 +570,21 @@ export default function App() {
                   {result.duplicate ? "Likely duplicate of an existing bug" : "Not a duplicate"}
                 </p>
                 <p className="k">Assigned to</p>
-                <p className="v">
+                <p className="v v-big">
                   {result.assigned_to || "Unassigned"}
-                  {result.team ? ` · ${result.team} team` : ""}
+                  {result.team ? <span className="team-tag">{result.team} team</span> : null}
                 </p>
                 <p className="muted">{result.assignment_reason}</p>
-                <p className="k">SLA</p>
-                <p className="v">{result.sla_hours} hours</p>
-                <p className="k">Status</p>
-                <p className="v">{result.status}</p>
+                <div className="result-meta-row">
+                  <div>
+                    <p className="k">SLA</p>
+                    <p className="v"><span className="num">{result.sla_hours}</span> hours</p>
+                  </div>
+                  <div>
+                    <p className="k">Status</p>
+                    <p className="v">{result.status}</p>
+                  </div>
+                </div>
               </div>
             </div>
             {(result.similar_bugs || []).length > 0 && (
@@ -472,8 +592,8 @@ export default function App() {
                 <p className="k">Similar bugs</p>
                 <ul className="similar">
                   {result.similar_bugs.map((s, i) => (
-                    <li key={i}>
-                      <span>#{s.id} {s.title}</span>
+                    <li key={i} style={{ animationDelay: `${350 + i * 100}ms` }}>
+                      <span><span className="num">#{s.id}</span> {s.title}</span>
                       <span className="muted">
                         {s.module} · {s.severity} · {s.status}
                         {s.similarity != null ? ` · ${Math.round(s.similarity * 100)}% similar` : ""}
@@ -487,17 +607,17 @@ export default function App() {
               <button className="btn" onClick={() => scrollToId("queue")}>See it in the queue</button>
               <button className="btn ghost" onClick={() => scrollToId("report")}>Report another</button>
             </div>
-          </Reveal>
+          </div>
         )}
       </section>
 
       {/* --------------------------------------------------------- QUEUE */}
       <section id="queue" className="section alt">
-        <Reveal>
-          <p className="eyebrow">Bug Queue</p>
-          <h2>Every bug, one queue</h2>
+        <Reveal variant="left">
+          <p className="eyebrow"><span className="eyebrow-line" /> Bug Queue</p>
+          <h2>Every bug, <span className="grad">one queue</span></h2>
         </Reveal>
-        <Reveal className="card">
+        <Reveal className="card spot" variant="scale">
           <div className="filters">
             <input
               className="search"
@@ -522,7 +642,8 @@ export default function App() {
             <button className="btn" onClick={refresh}>Refresh</button>
           </div>
           <p className="muted">
-            Showing {filtered.length} of {bugs.length} bugs
+            Showing <span className="num">{filtered.length}</span> of{" "}
+            <span className="num">{bugs.length}</span> bugs
             {loading ? " · loading…" : ""}
           </p>
           {!loading && bugs.length === 0 && !error && (
@@ -532,11 +653,16 @@ export default function App() {
             <p className="muted">No bugs match these filters.</p>
           )}
           <div className="queue">
-            {filtered.map((b) => (
-              <article key={b.id} className="bug">
+            {filtered.map((b, i) => (
+              <article
+                key={b.id}
+                className="bug spot"
+                style={{ animationDelay: `${Math.min(i, 10) * 55}ms` }}
+              >
+                <span className={`bug-edge sev-edge-${b.severity.toLowerCase()}`} aria-hidden="true" />
                 <div className="bug-main">
                   <h3>
-                    <span className="muted">#{b.id}</span> {b.title}
+                    <span className="muted num">#{b.id}</span> {b.title}
                   </h3>
                   <p className="muted clamp">{b.description}</p>
                   <p className="bug-meta">
@@ -568,22 +694,29 @@ export default function App() {
       </section>
 
       {/* ----------------------------------------------------------- HOW */}
-      <section id="how" className="section">
-        <Reveal>
-          <p className="eyebrow">How It Works</p>
-          <h2>From report to routed in seconds</h2>
+      <section id="how" className="section" ref={howRef}>
+        <Reveal variant="left">
+          <p className="eyebrow"><span className="eyebrow-line" /> How It Works</p>
+          <h2>From report to routed, <span className="grad">in seconds</span></h2>
         </Reveal>
         <div className="steps">
+          <div className="pipe" aria-hidden="true"><div className="pipe-fill" /></div>
           {[
-            ["1 · Report", "A tester writes the bug title, description and their name. That is all the input TriageFlow needs."],
-            ["2 · Classify", "The engine predicts the module (Authentication, Payment, Database, User Interface, API / Backend, Notifications) with a confidence score."],
-            ["3 · Judge severity", "Severity — Critical, High, Medium or Low — is scored with reasons, and an SLA clock is set (4h / 24h / 72h / 168h)."],
-            ["4 · Check duplicates", "The report is compared against past bugs. Near-identical reports are flagged as duplicates with their similar matches."],
-            ["5 · Assign", "The least-loaded developer who covers that module gets the bug, with the assignment reason shown."],
-            ["6 · Track", "The bug lands in the queue where its status moves Open → In Progress → Resolved, and the dashboard updates live."],
+            ["Report", "A tester writes the bug title, description and their name. That is all the input TriageFlow needs."],
+            ["Classify", "The engine predicts the module (Authentication, Payment, Database, User Interface, API / Backend, Notifications) with a confidence score."],
+            ["Judge severity", "Severity — Critical, High, Medium or Low — is scored with reasons, and an SLA clock is set (4h / 24h / 72h / 168h)."],
+            ["Check duplicates", "The report is compared against past bugs. Near-identical reports are flagged as duplicates with their similar matches."],
+            ["Assign", "The least-loaded developer who covers that module gets the bug, with the assignment reason shown."],
+            ["Track", "The bug lands in the queue where its status moves Open → In Progress → Resolved, and the dashboard updates live."],
           ].map(([title, body], i) => (
-            <Reveal key={title} className="card step" delay={i * 80}>
-              <h3>{title}</h3>
+            <Reveal
+              key={title}
+              className="card step spot"
+              delay={(i % 2) * 110}
+              variant={i % 2 === 0 ? "left" : "right"}
+            >
+              <span className="step-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+              <h3><span className="num">{i + 1}</span> · {title}</h3>
               <p className="muted">{body}</p>
             </Reveal>
           ))}
@@ -592,11 +725,11 @@ export default function App() {
 
       {/* --------------------------------------------------------- MODEL */}
       <section id="model" className="section alt">
-        <Reveal>
-          <p className="eyebrow">Model</p>
-          <h2>{model?.engine === "ml" ? "Trained ML engine" : "Engine status"}</h2>
+        <Reveal variant="left">
+          <p className="eyebrow"><span className="eyebrow-line" /> Model</p>
+          <h2>{model?.engine === "ml" ? <>Trained <span className="grad">ML engine</span></> : "Engine status"}</h2>
         </Reveal>
-        <Reveal className="card">
+        <Reveal className="card spot" variant="scale">
           {!model && <p className="muted">Loading model info from the backend…</p>}
           {model && (
             <>
@@ -608,24 +741,14 @@ export default function App() {
                   <p className="v">{model.module_model}</p>
                   <p className="k">Severity model</p>
                   <p className="v">{model.severity_model}</p>
+                  <p className="k">Dataset size</p>
+                  <p className="v"><span className="num">{model.dataset_size ?? "Not available"}</span></p>
+                  <p className="k">Test size</p>
+                  <p className="v"><span className="num">{model.test_size ?? "Not available"}</span></p>
                 </div>
                 <div>
-                  <p className="k">Dataset size</p>
-                  <p className="v">{model.dataset_size ?? "Not available"}</p>
-                  <p className="k">Test size</p>
-                  <p className="v">{model.test_size ?? "Not available"}</p>
-                  <p className="k">Module accuracy</p>
-                  <p className="v">
-                    {model.module_accuracy != null
-                      ? `${(model.module_accuracy * 100).toFixed(1)}%`
-                      : "Not available"}
-                  </p>
-                  <p className="k">Severity accuracy</p>
-                  <p className="v">
-                    {model.severity_accuracy != null
-                      ? `${(model.severity_accuracy * 100).toFixed(1)}%`
-                      : "Not available"}
-                  </p>
+                  <Accuracy label="Module accuracy" value={model.module_accuracy} />
+                  <Accuracy label="Severity accuracy" value={model.severity_accuracy} />
                 </div>
               </div>
               <p className="muted">{model.note}</p>
@@ -640,6 +763,7 @@ export default function App() {
       </section>
 
       <footer className="footer">
+        <div className="footer-word" aria-hidden="true">TriageFlow</div>
         <p>
           <strong>TriageFlow</strong> — Software Bug Triage System. Backend + frontend by
           Shrihari (Shadow); ML engine + data by Sourabh.
@@ -667,20 +791,76 @@ function Select({ label, value, set, options }) {
   );
 }
 
+/* Bars fill with stagger the first time the list scrolls into view. */
 function BarList({ data, order }) {
+  const ref = useRef(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reducedMotion()) {
+      setInView(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            setInView(true);
+            obs.unobserve(e.target);
+          }
+        }),
+      { threshold: 0.25 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
   if (!data) return <p className="muted">Loading…</p>;
   const max = Math.max(1, ...order.map((k) => data[k] || 0));
   return (
-    <div className="bars">
-      {order.map((k) => (
+    <div className="bars" ref={ref}>
+      {order.map((k, i) => (
         <div className="bar-row" key={k}>
           <span className="bar-label">{k}</span>
           <div className="bar-track">
-            <div className="bar-fill" style={{ width: `${((data[k] || 0) / max) * 100}%` }} />
+            <div
+              className="bar-fill"
+              style={{
+                width: inView ? `${((data[k] || 0) / max) * 100}%` : "0%",
+                transitionDelay: `${i * 90}ms`,
+              }}
+            />
           </div>
-          <span className="bar-count">{data[k] || 0}</span>
+          <span className="bar-count num">{data[k] || 0}</span>
         </div>
       ))}
+    </div>
+  );
+}
+
+/* Confidence bar that fills from zero every time a new result mounts. */
+function ConfBar({ value }) {
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() =>
+      requestAnimationFrame(() => setW(Math.round(value * 100)))
+    );
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return (
+    <div className="conf-bar">
+      <div className="conf-fill" style={{ width: `${w}%` }} />
+    </div>
+  );
+}
+
+function Accuracy({ label, value }) {
+  return (
+    <div className="accuracy">
+      <p className="k">{label}</p>
+      <p className="accuracy-num num">
+        {value != null ? `${(value * 100).toFixed(1)}%` : "Not available"}
+      </p>
+      {value != null && <ConfBar value={value} />}
     </div>
   );
 }
