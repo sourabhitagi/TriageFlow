@@ -1,0 +1,22 @@
+{
+  "dataset_size": 288,
+  "train_size": 216,
+  "test_size": 72,
+  "split": "held-out scenarios (unseen bug wordings)",
+  "module": {
+    "scores": {
+      "Naive Bayes": 0.8333,
+      "Logistic Regression": 0.8889
+    },
+    "chosen": "Logistic Regression",
+    "test_accuracy": 0.8889
+  },
+  "severity": {
+    "scores": {
+      "Naive Bayes": 1.0,
+      "Logistic Regression": 1.0
+    },
+    "chosen": "Naive Bayes",
+    "test_accuracy": 1.0
+  }
+}

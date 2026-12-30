@@ -1,0 +1,212 @@
+"""Labeled training data for the bug triage ML models.
+
+This is a synthetic, hand-written dataset created for this project
+(it is NOT scraped from a real company). 12 bug scenarios per module
+x 6 modules = 72 scenarios. Each scenario is written at 4 severity
+levels by changing the impact description, giving 288 labeled reports.
+
+Each record has a scenario_id so train/test splitting can hold out
+whole scenarios - the test set then contains bug wordings the model
+has never seen, which gives an honest accuracy number.
+"""
+
+SCENARIOS = {
+    "Authentication": [
+        ("Login fails with correct password",
+         "User enters correct password but login is rejected with invalid credentials error."),
+        ("OTP code never arrives",
+         "The one time password OTP SMS does not arrive during sign in verification."),
+        ("Forgot password reset link expired instantly",
+         "Password reset link from email shows expired as soon as it is clicked."),
+        ("Account locked after one wrong attempt",
+         "Account gets locked after a single wrong password attempt instead of five."),
+        ("Signup says email already registered",
+         "New user registration fails saying the email account already exists."),
+        ("Session logs out every few minutes",
+         "User session expires and forces logout again and again while working."),
+        ("Google sign in button does nothing",
+         "Clicking sign in with Google on the login page gives no response."),
+        ("Password change not accepted",
+         "Changing password in account settings fails even with a strong new password."),
+        ("Two factor authentication code rejected",
+         "Valid two factor authentication code is rejected during login verification."),
+        ("Remember me option not working",
+         "Remember me checkbox on login page does not keep the user signed in."),
+        ("Profile photo upload fails after login",
+         "After login, uploading a profile photo to the account fails with an error."),
+        ("Verification email link opens wrong account",
+         "Email verification link activates a different user account than registered."),
+    ],
+    "Payment": [
+        ("UPI payment stuck in pending state",
+         "UPI transaction remains pending and money is blocked in the bank account."),
+        ("Refund amount not received",
+         "Refund for cancelled order is not credited back to the original payment method."),
+        ("Card declined for valid card",
+         "Debit card payment is declined at checkout even though the card is valid."),
+        ("Invoice total does not match amount paid",
+         "Billing invoice shows a different total than the amount charged at checkout."),
+        ("Wallet balance not updated after top up",
+         "Money added to wallet is deducted from bank but wallet balance stays old."),
+        ("Discount coupon not applied at checkout",
+         "Coupon code is accepted but discount is not reduced from payment amount."),
+        ("Payment page refresh charges again",
+         "Refreshing the payment page during transaction creates a second charge."),
+        ("EMI option missing for eligible card",
+         "Installment EMI payment option is not shown for an eligible credit card."),
+        ("Cash on delivery order asks for online payment",
+         "Order placed with cash on delivery still redirects to online payment gateway."),
+        ("Transaction history missing recent payments",
+         "Recent successful payment transactions are not visible in payment history."),
+        ("Currency conversion wrong for international card",
+         "International card payment converts currency at a wrong exchange rate."),
+        ("Subscription auto renewal failed",
+         "Monthly subscription payment auto renewal fails and plan gets cancelled."),
+    ],
+    "Database": [
+        ("Saved form data disappears",
+         "Data entered and saved in the form is missing when the record is reopened."),
+        ("Search returns duplicate records",
+         "Searching the database shows the same record repeated many times."),
+        ("Report query takes very long",
+         "Monthly report database query takes minutes to fetch stored records."),
+        ("Deleted record comes back after sync",
+         "Record deleted by user reappears after database synchronisation."),
+        ("Old values shown after update",
+         "Updating a record saves successfully but old stored values are still displayed."),
+        ("Import of CSV records fails halfway",
+         "Bulk import stops in the middle and only half the records are stored."),
+        ("Sorting by date gives wrong order",
+         "Records sorted by date column come in incorrect order from the database."),
+        ("Backup restore loses latest entries",
+         "Restoring database backup removes entries added in the last day."),
+        ("Duplicate entries created on double click",
+         "Double clicking save creates two identical records in the table."),
+        ("Filter shows records from other branch",
+         "Branch filter query returns stored records belonging to other branches."),
+        ("Archived records still appear in list",
+         "Records marked archived in database continue to show in active list."),
+        ("Data export file has empty columns",
+         "Exported database report file contains blank columns for filled fields."),
+    ],
+    "User Interface": [
+        ("Button overlaps text on small screen",
+         "On mobile screen the submit button overlaps form text and layout breaks."),
+        ("Dark mode text invisible",
+         "In dark mode the page font colour blends with background and text is not visible."),
+        ("Menu items misaligned on tablet",
+         "Navigation menu alignment shifts and overlaps the logo in tablet view."),
+        ("Images appear stretched on home page",
+         "Home page banner images are stretched and distorted on wide screens."),
+        ("Popup window cannot be closed",
+         "The popup dialog has no visible close button on small screens."),
+        ("Table columns cut off on laptop",
+         "Data table columns are cut off and horizontal scroll is missing in the UI."),
+        ("Loading spinner keeps rotating after page loads",
+         "Spinner animation continues even after screen content is fully displayed."),
+        ("Font size too small in settings page",
+         "Settings page text font is tiny and difficult to read on mobile."),
+        ("Dropdown list opens upward and hides options",
+         "Dropdown menu opens above the field and options go outside the screen."),
+        ("Colour contrast poor on warning banner",
+         "Warning banner text colour has poor contrast against its background."),
+        ("Footer links overlap on mobile view",
+         "Footer link text overlaps each other in responsive mobile layout."),
+        ("Spelling mistake in dashboard heading",
+         "Dashboard heading text contains a spelling typo visible to everyone."),
+    ],
+    "API / Backend": [
+        ("Profile endpoint returns 500 error",
+         "The profile API endpoint responds with server 500 error for valid requests."),
+        ("Dashboard API request times out",
+         "Backend service takes too long and the dashboard request times out."),
+        ("File upload endpoint rejects large files",
+         "Upload API returns error when file size crosses five megabytes."),
+        ("API response missing total count field",
+         "List endpoint JSON response does not include pagination total count."),
+        ("Server crashes during peak traffic",
+         "Backend server crashes when many requests arrive at the same time."),
+        ("Search API returns stale cached results",
+         "Search endpoint keeps returning old cached response after data changes."),
+        ("Rate limit blocks normal users",
+         "API rate limiting rejects requests from normal users too quickly."),
+        ("Webhook events delivered multiple times",
+         "Backend webhook sends the same event notification repeatedly to clients."),
+        ("Health check endpoint reports wrong status",
+         "Server health API says service is down while it is actually running."),
+        ("Background job queue stops processing",
+         "Backend job queue workers stop picking tasks and jobs stay pending."),
+        ("API accepts invalid date format",
+         "Endpoint accepts wrong date format in request instead of returning error."),
+        ("Response time doubles after deployment",
+         "API response became very slow after the latest backend deployment."),
+    ],
+    "Notifications": [
+        ("Order confirmation email not sent",
+         "Customer does not receive order confirmation email after placing order."),
+        ("Push notification received twice",
+         "Same push alert notification is delivered two times to the phone."),
+        ("SMS reminder arrives a day late",
+         "Appointment SMS reminder message arrives one day after the appointment."),
+        ("Unread badge count never clears",
+         "Notification badge count stays even after reading all alerts."),
+        ("Password reset mail goes to spam",
+         "Reset password email is delivered into the spam folder of users."),
+        ("Notification settings toggle not saving",
+         "Turning off email notifications in settings does not stop the mails."),
+        ("Alert sound plays without any notification",
+         "Phone plays notification sound but no alert message is shown."),
+        ("Weekly digest email contains old offers",
+         "Digest mail notification shows expired offers from last month."),
+        ("In app notification opens wrong page",
+         "Tapping a notification opens an unrelated screen instead of the update."),
+        ("Delivery update SMS has wrong order id",
+         "SMS notification about delivery mentions a different order number."),
+        ("Reminder notification repeats every hour",
+         "Same reminder alert keeps repeating every hour without stopping."),
+        ("Email subject line is blank",
+         "Notification emails arrive with empty subject line in the inbox."),
+    ],
+}
+
+# Impact wording per severity level. Rotated so the model learns the
+# meaning (scope + blockage), not one fixed sentence.
+IMPACTS = {
+    "Critical": [
+        "This affects all users in production and work is completely blocked. No workaround available.",
+        "Every user is impacted and the service is unusable. This needs an urgent fix.",
+        "All customers are facing this and cannot continue. Production is down for this flow.",
+    ],
+    "High": [
+        "Many users are affected and the feature is not working for them.",
+        "This is reported by several users and blocks their main task.",
+        "A large number of users cannot complete this action because of the issue.",
+    ],
+    "Medium": [
+        "Some users face this occasionally. A workaround is available but it is inconvenient.",
+        "This happens sometimes and delays work, though users can continue with extra steps.",
+        "A few users reported it. The task can still be completed using another method.",
+    ],
+    "Low": [
+        "This is a minor issue noticed by a few users. It does not block any work.",
+        "Cosmetic problem only. Everything still works normally for users.",
+        "Small inconvenience with no impact on completing tasks.",
+    ],
+}
+
+
+def generate_dataset() -> list[dict]:
+    records = []
+    for module, scenarios in SCENARIOS.items():
+        for idx, (title, desc) in enumerate(scenarios):
+            scenario_id = f"{module}-{idx}"
+            for severity, impacts in IMPACTS.items():
+                impact = impacts[idx % len(impacts)]
+                records.append({
+                    "scenario_id": scenario_id,
+                    "title": title,
+                    "description": f"{desc} {impact}",
+                    "module": module,
+                    "severity": severity,
+                })
+    return records
