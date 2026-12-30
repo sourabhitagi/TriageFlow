@@ -1,3 +1,8 @@
-﻿fastapi
-uvicorn
-
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+# Needed so the backend can import Sourabh's real ML engine
+# (ml/src/engine.py); also listed in ml/requirements.txt.
+# Without them the backend still runs on the labelled mock fallback.
+scikit-learn>=1.4
+joblib>=1.3
