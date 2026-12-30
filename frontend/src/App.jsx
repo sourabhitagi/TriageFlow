@@ -140,6 +140,8 @@ export default function App() {
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("");
   const heroRef = useRef(null);
+  const heroVideoRef = useRef(null);
+  const [videoReady, setVideoReady] = useState(false);
   const howRef = useRef(null);
 
   const refresh = useCallback(async () => {
@@ -199,6 +201,40 @@ export default function App() {
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  /* Cyber hero video: autoplay muted on open, pause when the hero is
+     scrolled out of view or the tab is hidden, never autoplay for
+     reduced-motion users (CSS also hides it for them). If the file is
+     missing/fails, the gradient hero underneath simply shows through. */
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    const hero = heroRef.current;
+    if (!video || !hero) return;
+    video.muted = true;
+    if (reducedMotion()) {
+      video.pause();
+      return;
+    }
+    let heroVisible = true;
+    const sync = () => {
+      if (heroVisible && !document.hidden) video.play().catch(() => {});
+      else video.pause();
+    };
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        heroVisible = entry.isIntersecting;
+        sync();
+      },
+      { threshold: 0.08 }
+    );
+    obs.observe(hero);
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => {
+      obs.disconnect();
+      document.removeEventListener("visibilitychange", sync);
     };
   }, []);
 
@@ -341,6 +377,24 @@ export default function App() {
 
       {/* ---------------------------------------------------------- HERO */}
       <section id="home" className="hero" ref={heroRef}>
+        {/* Cyber video background — decorative, autoplays muted on open.
+            Falls back to the gradient hero if the file can't load. */}
+        <video
+          ref={heroVideoRef}
+          className={`hero-video ${videoReady ? "ready" : ""}`}
+          src="/hero-cyber.mp4"
+          poster="/hero-cyber-poster.jpg"
+          autoPlay={!reducedMotion()}
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+          tabIndex={-1}
+          onCanPlay={() => setVideoReady(true)}
+          onError={() => setVideoReady(false)}
+        />
+        <div className="hero-video-overlay" aria-hidden="true" />
         <div className="hero-grid" aria-hidden="true" />
         <div className="orb orb-a" aria-hidden="true" />
         <div className="orb orb-b" aria-hidden="true" />

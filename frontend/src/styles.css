@@ -141,9 +141,36 @@ body {
 /* -------------------------------------------------------------- hero */
 .hero {
   position: relative; overflow: hidden; isolation: isolate;
+  min-height: calc(100svh - 65px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: clamp(64px, 13vh, 140px) clamp(16px, 4vw, 48px) 92px;
   text-align: center;
 }
+/* Cyber video background: full-bleed, fades in once it can play.
+   Until then (or if it fails to load) the gradient hero shows through. */
+.hero-video {
+  position: absolute; inset: 0; z-index: -4;
+  width: 100%; height: 100%; object-fit: cover; object-position: center;
+  pointer-events: none; opacity: 0;
+  transform: translateY(calc(var(--par-slow, 0px) * 0.35)) scale(1.08);
+  transition: opacity 1.4s ease;
+}
+.hero-video.ready { opacity: 0.92; }
+/* Dark cinematic overlay: keeps text readable, blends into next section. */
+.hero-video-overlay {
+  position: absolute; inset: 0; z-index: -3; pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 42%, transparent 30%, rgba(5,6,15,0.55) 100%),
+    linear-gradient(180deg,
+      rgba(5,6,15,0.62) 0%,
+      rgba(5,6,15,0.34) 38%,
+      rgba(5,6,15,0.66) 74%,
+      var(--bg) 100%);
+}
+/* Orbs/grid stay, toned down so the video is the star. */
+.hero .orb { opacity: 0.32; }
+.hero h1 .line:first-child > span { text-shadow: 0 4px 34px rgba(0,0,0,0.65); }
+.hero-sub, .hero-eyebrow { text-shadow: 0 2px 18px rgba(0,0,0,0.8); }
 .hero-grid {
   position: absolute; inset: -12% 0; z-index: -3; pointer-events: none;
   background:
@@ -240,7 +267,7 @@ body {
 }
 .hero-stat {
   min-width: 150px; padding: 20px 24px; border-radius: var(--radius); overflow: hidden;
-  background: linear-gradient(160deg, rgba(255,255,255,0.075), rgba(255,255,255,0.02));
+  background: linear-gradient(160deg, rgba(10,13,31,0.62), rgba(10,13,31,0.38));
   border: 1px solid var(--border-hi);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 22px 50px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.12);
@@ -610,4 +637,5 @@ select option { color: #111; }
   .hero h1 .line > span { transform: none; }
   .marquee-track { animation: none; }
   .hero-inner { opacity: 1; }
+  .hero-video { display: none; }
 }
