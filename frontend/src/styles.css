@@ -3,8 +3,8 @@
 :root {
   --bg: #05060f;
   --bg-2: #0a0d1f;
-  --card: rgba(255, 255, 255, 0.035);
-  --card-2: rgba(255, 255, 255, 0.06);
+  --card: rgba(9, 12, 30, 0.58);
+  --card-2: rgba(14, 18, 42, 0.72);
   --border: rgba(255, 255, 255, 0.09);
   --border-hi: rgba(255, 255, 255, 0.18);
   --text: #f2f4ff;
@@ -115,7 +115,7 @@ body {
   display: inline-flex; align-items: center; gap: 8px;
   font-family: var(--mono); font-size: 0.74rem; padding: 6px 13px; border-radius: 999px;
   border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
-  background: rgba(255,255,255,0.03);
+  background: rgba(5,6,15,0.55);
 }
 .pulse-dot {
   width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none;
@@ -146,26 +146,60 @@ body {
   padding: clamp(64px, 13vh, 140px) clamp(16px, 4vw, 48px) 92px;
   text-align: center;
 }
-/* Cyber video background: full-bleed, fades in once it can play.
-   Until then (or if it fails to load) the gradient hero shows through. */
-.hero-video {
-  position: absolute; inset: 0; z-index: -4;
-  width: 100%; height: 100%; object-fit: cover; object-position: center;
+/* Fixed cyber backdrop: ONE video behind the whole page, hero to
+   footer. Fades in once it can play; until then (or if it fails)
+   the gradient body background shows through. */
+.bg-video {
+  position: fixed; inset: 0; z-index: -3;
+  width: 100%; height: 100dvh; object-fit: cover; object-position: center;
   pointer-events: none; opacity: 0;
-  transform: translateY(calc(var(--par-slow, 0px) * 0.35)) scale(1.08);
   transition: opacity 1.4s ease;
 }
-.hero-video.ready { opacity: 0.92; }
-/* Dark cinematic overlay: keeps text readable, blends into next section. */
-.hero-video-overlay {
-  position: absolute; inset: 0; z-index: -3; pointer-events: none;
+.bg-video.ready { opacity: 0.95; }
+/* Cinematic overlay: lighter over the hero opening, vignette at edges. */
+.bg-video-overlay {
+  position: fixed; inset: 0; z-index: -2; pointer-events: none;
   background:
-    radial-gradient(ellipse 90% 70% at 50% 42%, transparent 30%, rgba(5,6,15,0.55) 100%),
+    radial-gradient(ellipse 95% 80% at 50% 40%, transparent 32%, rgba(5,6,15,0.6) 100%),
     linear-gradient(180deg,
-      rgba(5,6,15,0.62) 0%,
-      rgba(5,6,15,0.34) 38%,
-      rgba(5,6,15,0.66) 74%,
-      var(--bg) 100%);
+      rgba(5,6,15,0.58) 0%,
+      rgba(5,6,15,0.32) 42%,
+      rgba(5,6,15,0.52) 100%);
+}
+/* Scroll-deepening dim: --bg-dim goes 0 (hero) -> 1 (content sections),
+   so dashboard/form/queue text stays high-contrast while the cyber
+   streams keep moving visibly behind the glass cards. */
+.bg-dim {
+  position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background: rgba(4, 5, 13, 0.74);
+  opacity: var(--bg-dim, 0);
+}
+/* Ambient grid + drifting glows above the video, below content. */
+.bg-ambience {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background:
+    linear-gradient(rgba(148, 163, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 255, 0.035) 1px, transparent 1px);
+  background-size: 54px 54px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 85% at 50% 45%, #000 25%, transparent 92%);
+  mask-image: radial-gradient(ellipse 90% 85% at 50% 45%, #000 25%, transparent 92%);
+}
+.bg-ambience::before, .bg-ambience::after {
+  content: ""; position: absolute; border-radius: 50%; filter: blur(90px);
+}
+.bg-ambience::before {
+  width: 520px; height: 520px; left: -180px; top: 12%;
+  background: radial-gradient(circle at 35% 35%, rgba(99,102,241,0.34), transparent 68%);
+  animation: ambience-drift 16s ease-in-out infinite alternate;
+}
+.bg-ambience::after {
+  width: 460px; height: 460px; right: -160px; bottom: 6%;
+  background: radial-gradient(circle at 35% 35%, rgba(34,211,238,0.26), transparent 68%);
+  animation: ambience-drift 19s ease-in-out infinite alternate-reverse;
+}
+@keyframes ambience-drift {
+  from { transform: translate(0, 0); }
+  to { transform: translate(70px, 90px); }
 }
 /* Orbs/grid stay, toned down so the video is the star. */
 .hero .orb { opacity: 0.32; }
@@ -301,7 +335,8 @@ body {
 .marquee {
   overflow: hidden; padding: 20px 0;
   border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-  background: rgba(255,255,255,0.015);
+  background: rgba(5,6,15,0.42);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
@@ -324,12 +359,13 @@ body {
 .section.alt {
   max-width: none; position: relative;
   background:
-    radial-gradient(820px 420px at 50% 0%, rgba(99,102,241,0.07), transparent 65%),
-    linear-gradient(180deg, rgba(255,255,255,0.018), transparent 55%);
+    radial-gradient(820px 420px at 50% 0%, rgba(99,102,241,0.1), transparent 65%),
+    linear-gradient(180deg, rgba(10,13,31,0.34), rgba(10,13,31,0.14) 55%, transparent);
   border-top: 1px solid rgba(255,255,255,0.045);
   border-bottom: 1px solid rgba(255,255,255,0.045);
 }
 .section.alt > * { max-width: 1180px; margin-left: auto; margin-right: auto; }
+.section h2, .section .eyebrow, .section-sub { text-shadow: 0 2px 20px rgba(0,0,0,0.75); }
 .section h2 {
   font-size: clamp(2rem, 4.6vw, 3.15rem); line-height: 1.08;
   letter-spacing: -0.04em; font-weight: 820; margin: 0 0 26px;
@@ -396,14 +432,14 @@ body {
 .form-card label, .filter, .status-label { display: grid; gap: 8px; font-weight: 600; margin-bottom: 18px; }
 input, textarea, select {
   width: 100%; padding: 13px 16px; border-radius: 13px; color: var(--text);
-  background: rgba(0,0,0,0.38); border: 1px solid var(--border); font: inherit;
+  background: rgba(3,4,11,0.78); border: 1px solid var(--border); font: inherit;
   transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
 }
 input::placeholder, textarea::placeholder { color: rgba(152,162,195,0.6); }
 input:focus, textarea:focus, select:focus {
   outline: none; border-color: rgba(34,211,238,0.65);
   box-shadow: 0 0 0 3px rgba(34,211,238,0.16), 0 0 26px rgba(34,211,238,0.12);
-  background: rgba(0,0,0,0.5);
+  background: rgba(3,4,11,0.9);
 }
 select option { color: #111; }
 .samples { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; color: var(--muted); }
@@ -503,7 +539,7 @@ select option { color: #111; }
 .similar li {
   display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap;
   padding: 12px 16px; border: 1px solid var(--border); border-radius: 14px;
-  background: rgba(0,0,0,0.25);
+  background: rgba(3,4,11,0.55);
 }
 .badge {
   padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 0.82rem;
@@ -528,7 +564,8 @@ select option { color: #111; }
 .bug {
   display: flex; gap: 18px; justify-content: space-between; flex-wrap: wrap;
   padding: 18px 20px 18px 24px; border: 1px solid var(--border); border-radius: 16px;
-  background: linear-gradient(160deg, rgba(255,255,255,0.045), rgba(0,0,0,0.28));
+  background: linear-gradient(160deg, rgba(14,18,42,0.72), rgba(6,8,20,0.78));
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   overflow: hidden;
   animation: bug-in 0.65s var(--ease) both;
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
@@ -596,7 +633,7 @@ select option { color: #111; }
   position: relative; text-align: center; overflow: hidden;
   padding: 70px 20px 64px; color: var(--muted);
   border-top: 1px solid var(--border);
-  background: radial-gradient(760px 320px at 50% 115%, rgba(99,102,241,0.2), transparent 65%);
+  background: radial-gradient(760px 320px at 50% 115%, rgba(99,102,241,0.26), transparent 65%);
 }
 .footer-word {
   font-size: clamp(3.4rem, 12vw, 8.5rem); font-weight: 900; letter-spacing: -0.05em;
@@ -637,5 +674,6 @@ select option { color: #111; }
   .hero h1 .line > span { transform: none; }
   .marquee-track { animation: none; }
   .hero-inner { opacity: 1; }
-  .hero-video { display: none; }
+  .bg-video { opacity: 0.5; }
+  .bg-ambience::before, .bg-ambience::after { animation: none; }
 }

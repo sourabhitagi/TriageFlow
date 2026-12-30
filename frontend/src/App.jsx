@@ -140,7 +140,8 @@ export default function App() {
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("");
   const heroRef = useRef(null);
-  const heroVideoRef = useRef(null);
+  const bgVideoRef = useRef(null);
+  const pageRef = useRef(null);
   const [videoReady, setVideoReady] = useState(false);
   const howRef = useRef(null);
 
@@ -172,6 +173,12 @@ export default function App() {
       const max = h.scrollHeight - h.clientHeight;
       setProgress(max > 0 ? h.scrollTop / max : 0);
       setScrolled(h.scrollTop > 24);
+      /* Fixed cyber backdrop dims as you leave the hero, so content
+         sections stay perfectly readable over the moving streams. */
+      if (pageRef.current) {
+        const dim = Math.min(1, h.scrollTop / Math.max(1, window.innerHeight * 0.9));
+        pageRef.current.style.setProperty("--bg-dim", `${dim}`);
+      }
       if (!reducedMotion()) {
         if (heroRef.current) {
           const y = Math.min(h.scrollTop, window.innerHeight);
@@ -204,38 +211,25 @@ export default function App() {
     };
   }, []);
 
-  /* Cyber hero video: autoplay muted on open, pause when the hero is
-     scrolled out of view or the tab is hidden, never autoplay for
-     reduced-motion users (CSS also hides it for them). If the file is
-     missing/fails, the gradient hero underneath simply shows through. */
+  /* Cyber backdrop video: ONE fixed layer behind the whole page,
+     autoplaying muted from open to footer. Pauses when the tab is
+     hidden; never autoplays for reduced-motion users (poster shows).
+     If the file is missing/fails, the gradient background shows. */
   useEffect(() => {
-    const video = heroVideoRef.current;
-    const hero = heroRef.current;
-    if (!video || !hero) return;
+    const video = bgVideoRef.current;
+    if (!video) return;
     video.muted = true;
     if (reducedMotion()) {
       video.pause();
       return;
     }
-    let heroVisible = true;
     const sync = () => {
-      if (heroVisible && !document.hidden) video.play().catch(() => {});
+      if (!document.hidden) video.play().catch(() => {});
       else video.pause();
     };
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        heroVisible = entry.isIntersecting;
-        sync();
-      },
-      { threshold: 0.08 }
-    );
-    obs.observe(hero);
     document.addEventListener("visibilitychange", sync);
     sync();
-    return () => {
-      obs.disconnect();
-      document.removeEventListener("visibilitychange", sync);
-    };
+    return () => document.removeEventListener("visibilitychange", sync);
   }, []);
 
   /* Active nav link follows the section in view. */
@@ -343,7 +337,27 @@ export default function App() {
     : "Checking engine…";
 
   return (
-    <div className="page" onMouseMove={onMouseMove} onMouseOut={onMouseOut}>
+    <div className="page" ref={pageRef} onMouseMove={onMouseMove} onMouseOut={onMouseOut}>
+      {/* Fixed cyber backdrop: one video behind the entire page,
+          hero to footer. Decorative; gradient fallback if it fails. */}
+      <video
+        ref={bgVideoRef}
+        className={`bg-video ${videoReady ? "ready" : ""}`}
+        src="/hero-cyber.mp4"
+        poster="/hero-cyber-poster.jpg"
+        autoPlay={!reducedMotion()}
+        muted
+        loop
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        tabIndex={-1}
+        onCanPlay={() => setVideoReady(true)}
+        onError={() => setVideoReady(false)}
+      />
+      <div className="bg-video-overlay" aria-hidden="true" />
+      <div className="bg-dim" aria-hidden="true" />
+      <div className="bg-ambience" aria-hidden="true" />
       <div className="progress" style={{ transform: `scaleX(${progress})` }} />
       <header className={`nav ${scrolled ? "scrolled" : ""}`}>
         <button className="brand" onClick={() => scrollToId("home")}>
@@ -377,24 +391,6 @@ export default function App() {
 
       {/* ---------------------------------------------------------- HERO */}
       <section id="home" className="hero" ref={heroRef}>
-        {/* Cyber video background — decorative, autoplays muted on open.
-            Falls back to the gradient hero if the file can't load. */}
-        <video
-          ref={heroVideoRef}
-          className={`hero-video ${videoReady ? "ready" : ""}`}
-          src="/hero-cyber.mp4"
-          poster="/hero-cyber-poster.jpg"
-          autoPlay={!reducedMotion()}
-          muted
-          loop
-          playsInline
-          preload="auto"
-          aria-hidden="true"
-          tabIndex={-1}
-          onCanPlay={() => setVideoReady(true)}
-          onError={() => setVideoReady(false)}
-        />
-        <div className="hero-video-overlay" aria-hidden="true" />
         <div className="hero-grid" aria-hidden="true" />
         <div className="orb orb-a" aria-hidden="true" />
         <div className="orb orb-b" aria-hidden="true" />
