@@ -1,38 +1,93 @@
-# TriageFlow — Software Bug Triage System
+<div align="center">
 
-TriageFlow automatically reads an incoming bug report and decides **which module it belongs to, how severe it is, whether it is a duplicate, and which developer should fix it** — using classical **NLP + Machine Learning** (no LLM API). A human can see every reason behind the decision and override it.
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f172a,50:155e75,100:0891b2&height=220&section=header&text=TriageFlow&fontSize=72&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Software%20Bug%20Triage%20System%20·%20NLP%20%2B%20Machine%20Learning&descAlignY=58&descSize=18" width="100%" alt="TriageFlow banner" />
 
-![Status](https://img.shields.io/badge/status-working-brightgreen)
-![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![ML](https://img.shields.io/badge/ML-scikit--learn-orange)
-![Frontend](https://img.shields.io/badge/frontend-React%20%2B%20Vite-61dafb)
-![Backend](https://img.shields.io/badge/backend-FastAPI-009688)
+### 🐛 A bug report goes in. A decision comes out — in seconds.
+
+TriageFlow reads an incoming bug report and decides **which module it belongs to, how severe it is, whether it is a duplicate, and which developer should fix it** — using classical **NLP + Machine Learning**, no LLM API. Every decision comes with reasons a human can verify and override.
+
+<p>
+  <img src="https://img.shields.io/badge/status-working-brightgreen?style=for-the-badge" alt="Status" />
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/scikit--learn-ML-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="scikit-learn" />
+  <img src="https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/React%20%2B%20Vite-Frontend-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
+  <img src="https://img.shields.io/badge/SQLite-Database-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
+</p>
+
+<p>
+  <a href="#-how-to-run"><img src="https://img.shields.io/badge/▶_Run_it_in_1_click-0891b2?style=for-the-badge" alt="Run it" /></a>
+  <a href="#-system-flow"><img src="https://img.shields.io/badge/🔀_See_the_flow-155e75?style=for-the-badge" alt="Flow" /></a>
+  <a href="#-model-results"><img src="https://img.shields.io/badge/📊_Model_results-0f172a?style=for-the-badge" alt="Results" /></a>
+  <a href="#-api-reference"><img src="https://img.shields.io/badge/🔌_API_docs-334155?style=for-the-badge" alt="API" /></a>
+</p>
+
+| 🎯 Module accuracy | 🗂️ Training reports | 🧩 Modules | ⏱️ Critical SLA |
+|:---:|:---:|:---:|:---:|
+| **88.9%** on unseen scenarios | **288** labelled | **6** | **4 hours** |
+
+</div>
+
+---
+
+## ✨ Highlights
+
+<table>
+<tr>
+<td width="33%" align="center"><h3>🧠 NLP + ML, built by us</h3>TF-IDF + Naive Bayes vs Logistic Regression, trained and evaluated honestly on held-out scenarios. No ChatGPT API.</td>
+<td width="33%" align="center"><h3>🔍 Explainable decisions</h3>Confidence, severity reasons, duplicate similarity, and assignment reason shown for every bug.</td>
+<td width="33%" align="center"><h3>⚡ One-click run</h3><code>run-all.bat</code> installs and starts backend + frontend. Dashboard at <code>localhost:5173</code>.</td>
+</tr>
+<tr>
+<td align="center"><h3>👥 Smart assignment</h3>Module experts first, then least open workload — critical bugs never wait in a queue.</td>
+<td align="center"><h3>🛡️ Severity safety net</h3>Impact phrases like "money deducted" or "data loss" auto-escalate severity.</td>
+<td align="center"><h3>🎬 Animated dashboard</h3>React UI with cyber video hero, queue stats, search, filters, and live status updates.</td>
+</tr>
+</table>
+
+<details>
+<summary><b>🤔 Wait — is this really AI if there is no ChatGPT?</b></summary>
+
+Yes. This is **classical AI / NLP**: text understanding (tokenization, stemming, TF-IDF), machine-learning classification (Naive Bayes, Logistic Regression), and similarity matching (cosine similarity for duplicates). LLMs are only one type of AI — spam filters, search ranking, and recommendations are classical ML, and TriageFlow uses the same family of techniques, trained on our own labelled dataset.
+
+</details>
+
+<details>
+<summary><b>🎓 What will an evaluator see in the demo?</b></summary>
+
+1. Submit a payment bug → **Payment · Critical · Payments Team**, with reasons
+2. Submit a known login crash → flagged as a **duplicate** of the original
+3. Submit a small UI glitch → **User Interface · Low · Web Team**
+4. Change a bug's status in the queue and watch dashboard stats update
+5. Open `/api/model` to show algorithm, dataset size, and accuracy
+
+</details>
 
 ## Table of Contents
 
-- [Problem](#problem)
-- [What TriageFlow Does](#what-triageflow-does)
-- [System Flow](#system-flow)
-- [Architecture](#architecture)
-- [NLP + ML Pipeline](#nlp--ml-pipeline)
-- [Modules and Severity](#modules-and-severity)
-- [Duplicate Detection](#duplicate-detection)
-- [Developer Assignment](#developer-assignment)
-- [API Reference](#api-reference)
-- [Database Design](#database-design)
-- [How to Run](#how-to-run)
-- [Demo Scenarios](#demo-scenarios)
-- [Model Results](#model-results)
-- [Project Structure](#project-structure)
-- [Team and Ownership](#team-and-ownership)
-- [Testing](#testing)
-- [Limitations and Future Work](#limitations-and-future-work)
+- [Problem](#-problem)
+- [What TriageFlow Does](#-what-triageflow-does)
+- [System Flow](#-system-flow)
+- [Architecture](#-architecture)
+- [NLP + ML Pipeline](#-nlp--ml-pipeline)
+- [Modules and Severity](#-modules-and-severity)
+- [Duplicate Detection](#-duplicate-detection)
+- [Developer Assignment](#-developer-assignment)
+- [API Reference](#-api-reference)
+- [Database Design](#-database-design)
+- [How to Run](#-how-to-run)
+- [Demo Scenarios](#-demo-scenarios)
+- [Model Results](#-model-results)
+- [Project Structure](#-project-structure)
+- [Team and Ownership](#-team-and-ownership)
+- [Testing](#-testing)
+- [Limitations and Future Work](#-limitations-and-future-work)
 
-## Problem
+## ❓ Problem
 
 In a software team, every new bug report has to be read by a human who decides which module is broken, how urgent it is, whether it was already reported, and who should fix it. Manual triage is slow, inconsistent, and delays critical bugs. TriageFlow automates the first decision in seconds, with reasons a human can verify.
 
-## What TriageFlow Does
+## 🚀 What TriageFlow Does
 
 | Step | What happens |
 |---|---|
@@ -43,7 +98,7 @@ In a software team, every new bug report has to be read by a human who decides w
 | 5. Assign | Best developer chosen by expertise + current workload |
 | 6. Track | Bug enters the dashboard queue with SLA and status |
 
-## System Flow
+## 🔀 System Flow
 
 ```mermaid
 flowchart TD
@@ -87,7 +142,7 @@ sequenceDiagram
     FE-->>User: Bug appears in dashboard queue
 ```
 
-## Architecture
+## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
@@ -129,7 +184,7 @@ result = triage(title, description, past_bugs, developers)
 
 If the ML engine cannot be imported, the backend falls back to a clearly labelled mock engine (`engine: "mock"` in every response), so mock output is never presented as real ML accuracy.
 
-## NLP + ML Pipeline
+## 🧠 NLP + ML Pipeline
 
 ```mermaid
 flowchart TD
@@ -153,7 +208,7 @@ flowchart TD
 - Evaluation: whole scenarios held out — train 216, test 72 — so test bug wordings were never seen in training
 - Both Naive Bayes and Logistic Regression are trained for module and severity; the better one is kept for each task and retrained on all 288 reports
 
-## Modules and Severity
+## 🧩 Modules and Severity
 
 | Module | Example bugs |
 |---|---|
@@ -173,7 +228,7 @@ flowchart TD
 
 A **severity safety check** escalates the ML prediction when impact phrases appear (money deducted, data loss, security, crash, payment failure, all users affected), so critical bugs are never under-rated.
 
-## Duplicate Detection
+## 🔍 Duplicate Detection
 
 ```mermaid
 flowchart TD
@@ -184,7 +239,7 @@ flowchart TD
     C -- "< 0.35" --> F[New bug]
 ```
 
-## Developer Assignment
+## 👥 Developer Assignment
 
 ```mermaid
 flowchart TD
@@ -194,7 +249,7 @@ flowchart TD
     D --> E[Assign + show reason]
 ```
 
-## API Reference
+## 🔌 API Reference
 
 Base URL: `http://localhost:8000`
 
@@ -233,7 +288,7 @@ Example response (shortened):
 }
 ```
 
-## Database Design
+## 🗄️ Database Design
 
 ```mermaid
 erDiagram
@@ -261,7 +316,7 @@ erDiagram
     DEVELOPERS ||--o{ BUGS : "assigned to"
 ```
 
-## How to Run
+## ▶ How to Run
 
 ### One click (Windows)
 
@@ -301,7 +356,7 @@ python -m unittest tests.test_ml -v
 
 **Requirements:** Python 3.10+, Node.js LTS.
 
-## Demo Scenarios
+## 🎬 Demo Scenarios
 
 | # | Bug report | Expected result |
 |---|---|---|
@@ -309,7 +364,7 @@ python -m unittest tests.test_ml -v
 | 2 | "App crashes on login after entering correct password" | Authentication · duplicate of the known login-crash bug |
 | 3 | "Submit button overlaps text on mobile screen" | User Interface · Low · Web Team |
 
-## Model Results
+## 📊 Model Results
 
 Held-out test: 72 reports from scenarios never used in training.
 
@@ -320,7 +375,7 @@ Held-out test: 72 reports from scenarios never used in training.
 
 > Honest note: the dataset is synthetic and severity wording is explicit, so severity accuracy is perfect on this test. Real company bug data would give lower accuracy. The module result (88.9% on unseen scenarios) is the more realistic number.
 
-## Project Structure
+## 📁 Project Structure
 
 ```text
 TriageFlow/
@@ -348,7 +403,7 @@ TriageFlow/
 └── run-frontend.bat
 ```
 
-## Team and Ownership
+## 🤝 Team and Ownership
 
 | Member | Owns | Work |
 |---|---|---|
@@ -357,12 +412,12 @@ TriageFlow/
 
 Branches: `main` (always runnable) · `sourabh-ml` · `shrihari-app`
 
-## Testing
+## 🧪 Testing
 
 - ML tests: `python -m unittest tests.test_ml -v` — 8 tests (preprocessing, module/severity prediction, duplicate detection, assignment, probabilities)
 - API tests: in `backend/tests/`
 
-## Limitations and Future Work
+## 🔭 Limitations and Future Work
 
 - Dataset is synthetic (288 reports); real bug-tracker data would improve and better test the models
 - English bug reports only
@@ -372,3 +427,11 @@ Branches: `main` (always runnable) · `sourabh-ml` · `shrihari-app`
 ---
 
 *Built as a two-member student project demonstrating classical NLP + ML applied to a real software-engineering workflow.*
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0891b2,50:155e75,100:0f172a&height=120&section=footer" width="100%" alt="footer" />
+
+**TriageFlow** · Sourabh Itagi × Shrihari Rodda · NLP + ML Bug Triage
+
+</div>
